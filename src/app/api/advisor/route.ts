@@ -7,15 +7,28 @@ import {
   tool,
   type UIMessage,
 } from "ai";
+import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { z } from "zod";
 import { FPC, FUNDS, LIMITS, TYPICAL_MUTUAL_FUND_MER, findFund, grossReturn, netReturn } from "@/lib/canada";
 import { monthsToGoal, projectGrowth, requiredMonthly } from "@/lib/finance";
 
 export const maxDuration = 30;
 
-// Primary model plus fallbacks, all routed through Vercel AI Gateway (OIDC auth on Vercel).
-const MODEL = process.env.ADVISOR_MODEL || "anthropic/claude-haiku-5.5";
-const FALLBACKS = ["google/gemini-3.5-flash", "google/gemini-3.1-flash-lite"];
+// Uses Google Gemini directly when GOOGLE_GENERATIVE_AI_API_KEY is set (free tier, no card needed).
+// Otherwise falls back to Vercel AI Gateway, which needs a card on the Vercel account.
+const GEMINI_KEY = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash";
+const GATEWAY_MODEL = process.env.ADVISOR_MODEL || "anthropic/claude-haiku-5.5";
+const google = GEMINI_KEY ? createGoogleGenerativeAI({ apiKey: GEMINI_KEY }) : null;
+
+/** Turn provider errors into short codes the chat panel can explain. */
+function friendlyError(error: unknown): string {
+  const text = error instanceof Error ? `${error.message} ${String((error as { cause?: unknown }).cause ?? "")}` : String(error);
+  console.error("advisor error:", error);
+  if (/api key|API_KEY_INVALID|PERMISSION_DENIED|credit card|unauthenticated|401|403/i.test(text)) return "ADVISOR_NOT_CONFIGURED";
+  if (/429|RESOURCE_EXHAUSTED|rate limit|quota/i.test(text)) return "ADVISOR_BUSY";
+  return "ADVISOR_UNAVAILABLE";
+}
 
 const fundTable = FUNDS.map(
   (f) =>
@@ -150,14 +163,15 @@ export async function POST(req: Request) {
     : "";
 
   const result = streamText({
-    model: MODEL,
+    model: google ? google(GEMINI_MODEL) : GATEWAY_MODEL,
     instructions: INSTRUCTIONS + planNote,
     messages: await convertToModelMessages(recent),
     tools,
     stopWhen: isStepCount(5),
     maxOutputTokens: 900,
-    providerOptions: { gateway: { models: FALLBACKS } },
   });
 
-  return createUIMessageStreamResponse({ stream: toUIMessageStream({ stream: result.stream }) });
+  return createUIMessageStreamResponse({
+    stream: toUIMessageStream({ stream: result.stream, onError: friendlyError }),
+  });
 }

@@ -74,7 +74,7 @@ export default function Advisor({ context }: { context: { fund: string; rate: nu
             </div>
             <p className="mt-1 text-xs leading-relaxed text-mist">
               Knows your plan ({context.fund}), all {FUNDS.length} funds and 2026 TFSA, RRSP and FHSA rules. General education,
-              not personalized financial advice.
+              not personalized financial advice. Powered by Google Gemini; please don&apos;t share personal details.
             </p>
           </div>
           <button
@@ -146,8 +146,18 @@ export default function Advisor({ context }: { context: { fund: string; rate: nu
 
           {error && (
             <div className="rounded-md border border-claret/50 p-4 text-sm text-mist">
-              <p className="text-claret">The advisor couldn&apos;t answer just now.</p>
-              <p className="mt-1">It may be busy or not set up yet. Try again in a moment.</p>
+              <p className="text-claret">
+                {error.message.includes("ADVISOR_BUSY")
+                  ? "The advisor has had a lot of questions in the last minute."
+                  : error.message.includes("ADVISOR_NOT_CONFIGURED")
+                    ? "The advisor isn't switched on yet."
+                    : "The advisor couldn't answer just now."}
+              </p>
+              <p className="mt-1">
+                {error.message.includes("ADVISOR_NOT_CONFIGURED")
+                  ? "Its AI key is missing or not working. The rest of the planner works as normal."
+                  : "Wait a moment, then try again."}
+              </p>
               <button
                 type="button"
                 onClick={() => regenerate()}

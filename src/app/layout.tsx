@@ -5,8 +5,8 @@ import "@fontsource/cormorant-garamond/600.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "InvestPlan — Investment Calculator & Planner",
-  description: "Compound growth calculator, savings goal planner and retirement drawdown planner.",
+  title: "InvestPlan: Canadian index fund planner",
+  description: "See what your money could become with Canadian index ETFs. Plan your TFSA, RRSP or FHSA, compare 44 funds, and ask an AI advisor.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

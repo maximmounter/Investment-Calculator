@@ -63,3 +63,46 @@ input[type="number"] {
     transform: none;
   }
 }
+
+/* Landing: slider */
+.lux-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 2px;
+  border-radius: 9999px;
+  outline: none;
+  cursor: pointer;
+}
+.lux-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  height: 20px;
+  width: 20px;
+  border-radius: 9999px;
+  background: var(--color-ink);
+  border: 2px solid var(--color-gold);
+  box-shadow: 0 0 0 4px rgba(200, 169, 106, 0.15);
+}
+.lux-range::-moz-range-thumb {
+  height: 18px;
+  width: 18px;
+  border-radius: 9999px;
+  background: var(--color-ink);
+  border: 2px solid var(--color-gold);
+}
+.lux-range:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 6px rgba(200, 169, 106, 0.35);
+}
+
+/* Landing: curve draws in once */
+@media (prefers-reduced-motion: no-preference) {
+  .draw-in {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: draw-in 1.4s 0.2s cubic-bezier(0.3, 0.7, 0.2, 1) forwards;
+  }
+}
+@keyframes draw-in {
+  to {
+    stroke-dashoffset: 0;
+  }
+}

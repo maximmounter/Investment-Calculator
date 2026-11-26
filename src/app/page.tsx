@@ -5,12 +5,14 @@ import GrowthCalculator from "@/components/GrowthCalculator";
 import GoalPlanner from "@/components/GoalPlanner";
 import RetirementPlanner from "@/components/RetirementPlanner";
 import FundBar from "@/components/FundBar";
+import FundLibrary from "@/components/FundLibrary";
 import { FPC, FUNDS, netReturn } from "@/lib/canada";
 
 const TABS = [
   { id: "growth", label: "Growth", Component: GrowthCalculator },
   { id: "goal", label: "Goals", Component: GoalPlanner },
   { id: "retire", label: "Retirement", Component: RetirementPlanner },
+  { id: "funds", label: "Funds", Component: null },
 ] as const;
 
 export default function Home() {
@@ -18,6 +20,10 @@ export default function Home() {
   const [fundId, setFundId] = useState("XEQT");
   const [customRate, setCustomRate] = useState(5);
   const Active = TABS.find((t) => t.id === tab)!.Component;
+  const browse = () => {
+    setTab("funds");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const fund = FUNDS.find((f) => f.id === fundId) ?? null;
   const rate = fund ? Math.round(netReturn(fund) * 100) / 100 : customRate;
@@ -35,7 +41,7 @@ export default function Home() {
           </p>
         </div>
 
-        <nav className="flex gap-8" aria-label="Planners">
+        <nav className="flex gap-6 sm:gap-8" aria-label="Planners">
           {TABS.map((t) => (
             <button
               key={t.id}
@@ -51,9 +57,28 @@ export default function Home() {
         </nav>
       </header>
 
-      <FundBar fundId={fundId} setFundId={setFundId} customRate={customRate} setCustomRate={setCustomRate} rate={rate} />
-
-      <Active rate={rate} fund={fund} />
+      {Active ? (
+        <>
+          <FundBar
+            fundId={fundId}
+            setFundId={setFundId}
+            customRate={customRate}
+            setCustomRate={setCustomRate}
+            rate={rate}
+            onBrowse={browse}
+          />
+          <Active rate={rate} fund={fund} />
+        </>
+      ) : (
+        <FundLibrary
+          currentId={fundId}
+          onUse={(id) => {
+            setFundId(id);
+            setTab("growth");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+        />
+      )}
 
       <footer className="mt-20 space-y-2 border-t border-line pt-6 text-xs leading-relaxed text-mist">
         <p>
@@ -62,7 +87,7 @@ export default function Home() {
         </p>
         <p>
           Sources: FP Canada &amp; Institute of Financial Planning, 2026 Projection Assumption Guidelines; CRA 2026 TFSA,
-          RRSP and FHSA limits; fund MERs from Vanguard, iShares and BMO fund pages (June 2026). Check each fund&apos;s
+          RRSP and FHSA limits; fund MERs from issuer pages, Cboe Canada, MoneySense and Morningstar (2026). Check each fund&apos;s
           current Fund Facts before investing.
         </p>
       </footer>

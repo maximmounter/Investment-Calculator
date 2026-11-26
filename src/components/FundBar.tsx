@@ -1,17 +1,10 @@
 "use client";
 
-import { FPC, FUNDS, Fund, MIX_LABEL, grossReturn } from "@/lib/canada";
+import { CATEGORIES, FPC, FUNDS, Fund, grossReturn } from "@/lib/canada";
 import { pct } from "@/lib/finance";
+import MixBar from "./MixBar";
 
 export const CUSTOM = "custom";
-
-const SEGMENTS = [
-  { key: "canada", label: "Canada", color: "#c8a96a" },
-  { key: "us", label: "U.S.", color: "#8f7a4e" },
-  { key: "intl", label: "Intl. developed", color: "#5b6e8c" },
-  { key: "em", label: "Emerging", color: "#3a4d6e" },
-  { key: "bonds", label: "Bonds", color: "#7fa894" },
-] as const;
 
 export default function FundBar({
   fundId,
@@ -19,12 +12,14 @@ export default function FundBar({
   customRate,
   setCustomRate,
   rate,
+  onBrowse,
 }: {
   fundId: string;
   setFundId: (id: string) => void;
   customRate: number;
   setCustomRate: (n: number) => void;
   rate: number;
+  onBrowse: () => void;
 }) {
   const fund = FUNDS.find((f) => f.id === fundId);
 
@@ -41,9 +36,9 @@ export default function FundBar({
             onChange={(e) => setFundId(e.target.value)}
             className="w-full cursor-pointer appearance-none bg-transparent py-2 pr-8 font-serif text-2xl text-ivory outline-none"
           >
-            {[100, 80, 60, 40].map((eq) => (
-              <optgroup key={eq} label={MIX_LABEL[eq]} className="bg-ink font-sans text-base">
-                {FUNDS.filter((f) => f.equity === eq).map((f) => (
+            {CATEGORIES.map((c) => (
+              <optgroup key={c} label={c} className="bg-ink font-sans text-base">
+                {FUNDS.filter((f) => f.category === c).map((f) => (
                   <option key={f.id} value={f.id} className="bg-ink">
                     {f.ticker} ({f.issuer})
                   </option>
@@ -77,6 +72,13 @@ export default function FundBar({
             % a year, after fees
           </label>
         )}
+        <button
+          type="button"
+          onClick={onBrowse}
+          className="mt-3 text-sm text-gold-soft underline decoration-gold/40 underline-offset-4 hover:decoration-gold"
+        >
+          Search all {FUNDS.length} funds
+        </button>
       </div>
 
       {fund ? <FundDetail fund={fund} rate={rate} /> : <CustomDetail />}
@@ -85,15 +87,6 @@ export default function FundBar({
 }
 
 function FundDetail({ fund, rate }: { fund: Fund; rate: number }) {
-  const e = fund.equity / 100;
-  const weights: Record<string, number> = {
-    canada: fund.regions.canada * e,
-    us: fund.regions.us * e,
-    intl: fund.regions.intl * e,
-    em: fund.regions.em * e,
-    bonds: 100 - fund.equity,
-  };
-
   return (
     <div className="grid gap-6 sm:grid-cols-[auto_1fr] sm:gap-10">
       <div>
@@ -103,21 +96,7 @@ function FundDetail({ fund, rate }: { fund: Fund; rate: number }) {
       </div>
 
       <div className="min-w-0">
-        <div className="flex h-2 overflow-hidden rounded-full" role="img" aria-label="Fund allocation">
-          {SEGMENTS.map((s) =>
-            weights[s.key] > 0 ? (
-              <span key={s.key} style={{ width: `${weights[s.key]}%`, background: s.color }} />
-            ) : null,
-          )}
-        </div>
-        <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-mist">
-          {SEGMENTS.filter((s) => weights[s.key] > 0).map((s) => (
-            <li key={s.key} className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full" style={{ background: s.color }} />
-              {s.label} {Math.round(weights[s.key])}%
-            </li>
-          ))}
-        </ul>
+        <MixBar mix={fund.mix} />
         <p className="mt-3 text-xs leading-relaxed text-mist">
           Based on FP Canada&apos;s {FPC.year} long-term planning assumptions for this mix ({pct(grossReturn(fund))} before
           fees). Allocations are approximate.

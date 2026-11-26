@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Area, AreaChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { compact, money, projectGrowth } from "@/lib/finance";
-import { Card, Field, Stat } from "./ui";
+import { chartTooltip, Field, Headline, Panel, SectionTitle, Stat } from "./ui";
 
 export default function GrowthCalculator() {
   const [initial, setInitial] = useState(10000);
@@ -12,86 +12,129 @@ export default function GrowthCalculator() {
   const [years, setYears] = useState(25);
   const [inflation, setInflation] = useState(2.5);
   const [raise, setRaise] = useState(0);
+  const [showTable, setShowTable] = useState(false);
 
+  const yrs = Math.min(Math.max(Math.round(years), 1), 80);
   const rows = useMemo(
     () =>
-      projectGrowth({
-        initial,
-        monthly,
-        annualRate: rate,
-        years: Math.min(Math.max(Math.round(years), 1), 80),
-        inflation,
-        contributionIncrease: raise,
-      }),
-    [initial, monthly, rate, years, inflation, raise],
+      projectGrowth({ initial, monthly, annualRate: rate, years: yrs, inflation, contributionIncrease: raise }),
+    [initial, monthly, rate, yrs, inflation, raise],
   );
   const last = rows[rows.length - 1];
+  const multiple = last.contributed > 0 ? last.balance / last.contributed : 0;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
-      <Card className="space-y-4">
-        <h2 className="text-lg font-semibold">Your inputs</h2>
+    <div className="grid gap-12 lg:grid-cols-[280px_1fr] lg:gap-16">
+      <aside className="grid grid-cols-2 gap-x-6 gap-y-5 lg:block lg:space-y-6">
         <Field label="Starting amount" prefix="$" value={initial} onChange={setInitial} step={1000} />
         <Field label="Monthly contribution" prefix="$" value={monthly} onChange={setMonthly} step={50} />
         <Field label="Expected annual return" suffix="%" value={rate} onChange={setRate} step={0.5} />
-        <Field label="Years to invest" suffix="yrs" value={years} onChange={setYears} min={1} max={80} />
+        <Field label="Years invested" suffix="years" value={years} onChange={setYears} min={1} max={80} />
         <Field label="Inflation" suffix="%" value={inflation} onChange={setInflation} step={0.1} />
-        <Field label="Yearly contribution increase" suffix="%" value={raise} onChange={setRaise} step={0.5} />
-      </Card>
+        <Field label="Yearly contribution raise" suffix="%" value={raise} onChange={setRaise} step={0.5} />
+      </aside>
 
-      <div className="space-y-6">
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Stat label="Final balance" value={money(last.balance)} accent />
-          <Stat label="You contribute" value={money(last.contributed)} />
-          <Stat label="Investment growth" value={money(last.growth)} />
-        </div>
-        <Stat
-          label="In today's dollars"
-          value={money(last.realBalance)}
-          hint={`What ${money(last.balance)} would buy today at ${inflation}% inflation`}
+      <section className="min-w-0 space-y-12">
+        <Headline
+          lead={
+            <>
+              Invest {money(monthly)} a month on top of {money(initial)}, and in {yrs} years it could be worth
+            </>
+          }
+          figure={money(last.balance)}
+          after={`That's ${multiple.toFixed(1)}× everything you put in, assuming a steady ${rate}% return.`}
         />
-        <Card>
-          <h3 className="mb-3 font-semibold">Balance over time</h3>
+
+        <div className="grid gap-8 border-y border-line py-8 sm:grid-cols-3">
+          <Stat label="You contribute" value={money(last.contributed)} />
+          <Stat label="Growth earned" value={money(last.growth)} tone="sage" />
+          <Stat
+            label="In today's dollars"
+            value={money(last.realBalance)}
+            hint={`What it would buy today, after ${inflation}% yearly inflation.`}
+          />
+        </div>
+
+        <div>
+          <SectionTitle>How it builds</SectionTitle>
+          <div className="mb-3 flex gap-6 text-xs text-mist">
+            <span className="flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-[#3a4d6e]" /> Your contributions
+            </span>
+            <span className="flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-gold" /> Growth
+            </span>
+          </div>
           <div className="h-80">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={rows} margin={{ left: 8, right: 8 }}>
-                <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                <XAxis dataKey="year" tickFormatter={(y) => `Yr ${y}`} />
-                <YAxis tickFormatter={(v) => `$${compact(v)}`} width={60} />
-                <Tooltip formatter={(v) => money(Number(v))} labelFormatter={(y) => `Year ${y}`} />
-                <Legend />
-                <Area type="monotone" dataKey="contributed" name="Contributed" stackId="1" stroke="#64748b" fill="#94a3b8" />
-                <Area type="monotone" dataKey="growth" name="Growth" stackId="1" stroke="#059669" fill="#34d399" />
+              <AreaChart data={rows} margin={{ left: 0, right: 8, top: 8 }}>
+                <defs>
+                  <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#c8a96a" stopOpacity={0.55} />
+                    <stop offset="100%" stopColor="#c8a96a" stopOpacity={0.12} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid stroke="#26344d" strokeDasharray="2 4" vertical={false} />
+                <XAxis
+                  dataKey="year"
+                  tickFormatter={(y) => `Yr ${y}`}
+                  stroke="#8e9aae"
+                  tick={{ fontSize: 12 }}
+                  tickLine={false}
+                  axisLine={{ stroke: "#26344d" }}
+                />
+                <YAxis
+                  tickFormatter={(v) => `$${compact(v)}`}
+                  width={56}
+                  stroke="#8e9aae"
+                  tick={{ fontSize: 12 }}
+                  tickLine={false}
+                  axisLine={false}
+                />
+                <Tooltip {...chartTooltip} formatter={(v) => money(Number(v))} labelFormatter={(y) => `Year ${y}`} />
+                <Area type="monotone" dataKey="contributed" name="Contributions" stackId="1" stroke="#5b6e8c" fill="#3a4d6e" fillOpacity={0.6} />
+                <Area type="monotone" dataKey="growth" name="Growth" stackId="1" stroke="#c8a96a" strokeWidth={1.5} fill="url(#gold)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
-        </Card>
-        <Card className="overflow-x-auto">
-          <h3 className="mb-3 font-semibold">Year by year</h3>
-          <table className="w-full text-sm tabular-nums">
-            <thead className="text-left text-slate-500">
-              <tr>
-                <th className="py-1">Year</th>
-                <th className="py-1 text-right">Contributed</th>
-                <th className="py-1 text-right">Growth</th>
-                <th className="py-1 text-right">Balance</th>
-                <th className="py-1 text-right">Today&apos;s $</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.slice(1).map((r) => (
-                <tr key={r.year} className="border-t border-slate-100 dark:border-slate-800">
-                  <td className="py-1">{r.year}</td>
-                  <td className="py-1 text-right">{money(r.contributed)}</td>
-                  <td className="py-1 text-right">{money(r.growth)}</td>
-                  <td className="py-1 text-right font-medium">{money(r.balance)}</td>
-                  <td className="py-1 text-right text-slate-500">{money(r.realBalance)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Card>
-      </div>
+        </div>
+
+        <div>
+          <button
+            onClick={() => setShowTable((s) => !s)}
+            className="text-sm text-gold-soft underline decoration-gold/40 underline-offset-4 hover:decoration-gold"
+            aria-expanded={showTable}
+          >
+            {showTable ? "Hide year-by-year breakdown" : "Show year-by-year breakdown"}
+          </button>
+          {showTable && (
+            <Panel className="mt-4 overflow-x-auto p-0">
+              <table className="w-full text-sm tabular-nums">
+                <thead className="text-left text-mist">
+                  <tr className="border-b border-line">
+                    <th className="px-5 py-3 font-normal">Year</th>
+                    <th className="px-5 py-3 text-right font-normal">Contributed</th>
+                    <th className="px-5 py-3 text-right font-normal">Growth</th>
+                    <th className="px-5 py-3 text-right font-normal">Balance</th>
+                    <th className="px-5 py-3 text-right font-normal">Today&apos;s dollars</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.slice(1).map((r) => (
+                    <tr key={r.year} className="border-b border-line/50 last:border-0">
+                      <td className="px-5 py-2 text-mist">{r.year}</td>
+                      <td className="px-5 py-2 text-right">{money(r.contributed)}</td>
+                      <td className="px-5 py-2 text-right text-sage">{money(r.growth)}</td>
+                      <td className="px-5 py-2 text-right text-gold-soft">{money(r.balance)}</td>
+                      <td className="px-5 py-2 text-right text-mist">{money(r.realBalance)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Panel>
+          )}
+        </div>
+      </section>
     </div>
   );
 }

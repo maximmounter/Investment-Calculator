@@ -6,8 +6,8 @@ import GoalPlanner from "@/components/GoalPlanner";
 import RetirementPlanner from "@/components/RetirementPlanner";
 
 const TABS = [
-  { id: "growth", label: "Growth calculator", Component: GrowthCalculator },
-  { id: "goal", label: "Goal planner", Component: GoalPlanner },
+  { id: "growth", label: "Growth", Component: GrowthCalculator },
+  { id: "goal", label: "Goals", Component: GoalPlanner },
   { id: "retire", label: "Retirement", Component: RetirementPlanner },
 ] as const;
 
@@ -16,35 +16,49 @@ export default function Home() {
   const Active = TABS.find((t) => t.id === tab)!.Component;
 
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:py-12">
-      <header className="mb-8">
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-          Invest<span className="text-emerald-600">Plan</span>
-        </h1>
-        <p className="mt-2 text-slate-500">See how your money can grow, plan for a goal, and stress-test retirement.</p>
-      </header>
+    <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-10 sm:px-10 sm:py-14">
+      <header className="mb-14 flex flex-col gap-8 border-b border-line pb-6 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <div className="flex items-center gap-3">
+            <Monogram />
+            <span className="font-serif text-3xl font-semibold tracking-wide text-ivory">InvestPlan</span>
+          </div>
+          <p className="mt-2 text-sm text-mist">Plan how your money grows, what your goals need, and how long retirement lasts.</p>
+        </div>
 
-      <nav className="mb-6 flex gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            onClick={() => setTab(t.id)}
-            className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition ${
-              tab === t.id
-                ? "bg-white shadow dark:bg-slate-900"
-                : "text-slate-500 hover:text-slate-900 dark:hover:text-slate-100"
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </nav>
+        <nav className="flex gap-8" aria-label="Planners">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setTab(t.id)}
+              aria-current={tab === t.id ? "page" : undefined}
+              className={`-mb-[25px] border-b pb-6 font-serif text-xl transition-colors ${
+                tab === t.id ? "border-gold text-gold" : "border-transparent text-mist hover:text-ivory"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
+      </header>
 
       <Active />
 
-      <footer className="mt-12 text-xs text-slate-400">
-        Estimates only — assumes a constant return and monthly compounding. Not financial advice.
+      <footer className="mt-20 border-t border-line pt-6 text-xs leading-relaxed text-mist">
+        Projections assume a constant return and monthly compounding. They are estimates for planning, not financial advice.
       </footer>
     </main>
+  );
+}
+
+function Monogram() {
+  return (
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+      <circle cx="17" cy="17" r="16" fill="none" stroke="#c8a96a" strokeWidth="1" />
+      <circle cx="17" cy="17" r="13" fill="none" stroke="#c8a96a" strokeWidth="0.5" opacity="0.6" />
+      <text x="17" y="22.5" textAnchor="middle" fontFamily="Cormorant Garamond, serif" fontSize="15" fontWeight="600" fill="#c8a96a">
+        IP
+      </text>
+    </svg>
   );
 }

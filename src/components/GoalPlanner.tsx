@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { money, monthsToGoal, requiredMonthly } from "@/lib/finance";
-import { Card, Field, Stat } from "./ui";
+import { Field, Headline, Panel, SectionTitle, Stat } from "./ui";
 
 export default function GoalPlanner() {
   const [goal, setGoal] = useState(100000);
@@ -14,38 +14,52 @@ export default function GoalPlanner() {
   const needed = requiredMonthly(goal, initial, rate, years);
   const months = monthsToGoal(goal, initial, monthly, rate);
   const timeLabel =
-    months === null ? "100+ years" : months === 0 ? "Already there!" : `${Math.floor(months / 12)} yrs ${months % 12} mo`;
+    months === null
+      ? "More than 100 years"
+      : months === 0
+        ? "You're already there"
+        : `${Math.floor(months / 12)} years, ${months % 12} months`;
+  const onTrack = monthly >= needed;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <Card className="space-y-4">
-        <h2 className="text-lg font-semibold">What do I need to save?</h2>
-        <p className="text-sm text-slate-500">Pick a target and a deadline — we&apos;ll work out the monthly amount.</p>
+    <div className="grid gap-12 lg:grid-cols-[280px_1fr] lg:gap-16">
+      <aside className="grid grid-cols-2 gap-x-6 gap-y-5 lg:block lg:space-y-6">
         <Field label="Savings goal" prefix="$" value={goal} onChange={setGoal} step={1000} />
         <Field label="Already saved" prefix="$" value={initial} onChange={setInitial} step={500} />
         <Field label="Expected annual return" suffix="%" value={rate} onChange={setRate} step={0.5} />
-        <Field label="Years until goal" suffix="yrs" value={years} onChange={setYears} min={1} />
-        <Stat
-          label="Monthly contribution needed"
-          value={money(needed)}
-          hint={`${money(needed * 12)} per year for ${years} years`}
-          accent
-        />
-      </Card>
+        <Field label="Years until goal" suffix="years" value={years} onChange={setYears} min={1} />
+      </aside>
 
-      <Card className="space-y-4">
-        <h2 className="text-lg font-semibold">How long will it take?</h2>
-        <p className="text-sm text-slate-500">Uses the goal, savings and return on the left, plus what you can put in monthly.</p>
-        <Field label="I can invest monthly" prefix="$" value={monthly} onChange={setMonthly} step={50} />
-        <Stat label="Time to reach goal" value={timeLabel} accent />
-        {months !== null && months > 0 && (
-          <p className="text-sm text-slate-500">
-            {monthly >= needed
-              ? `You'll hit ${money(goal)} ahead of your ${years}-year deadline.`
-              : `That's ${money(needed - monthly)}/mo short of hitting it in ${years} years.`}
-          </p>
-        )}
-      </Card>
+      <section className="min-w-0 space-y-12">
+        <Headline
+          lead={
+            <>
+              To reach {money(goal)} in {years} years, set aside
+            </>
+          }
+          figure={`${money(needed)}/mo`}
+          after={`That's ${money(needed * 12)} a year, with ${money(initial)} already working for you at ${rate}%.`}
+        />
+
+        <Panel className="grid gap-8 sm:grid-cols-[minmax(0,240px)_1fr] sm:items-end">
+          <div>
+            <SectionTitle>Already know your budget?</SectionTitle>
+            <Field label="I can invest each month" prefix="$" value={monthly} onChange={setMonthly} step={50} />
+          </div>
+          <Stat
+            label="Time to reach your goal"
+            value={timeLabel}
+            tone={months === null ? "claret" : onTrack ? "sage" : undefined}
+            hint={
+              months && months > 0
+                ? onTrack
+                  ? `Comfortably ahead of your ${years}-year deadline.`
+                  : `${money(needed - monthly)} a month short of making it in ${years} years.`
+                : undefined
+            }
+          />
+        </Panel>
+      </section>
     </div>
   );
 }

@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { compact, drawdown, money } from "@/lib/finance";
-import { Card, Field, Stat } from "./ui";
+import { chartTooltip, Field, Headline, SectionTitle, Stat } from "./ui";
 
 export default function RetirementPlanner() {
   const [balance, setBalance] = useState(1000000);
@@ -12,53 +12,70 @@ export default function RetirementPlanner() {
   const [rate, setRate] = useState(5);
   const [inflation, setInflation] = useState(2.5);
 
+  const startAge = Math.round(age);
   const { rows, depletedAge } = useMemo(
-    () => drawdown(balance, Math.round(age), spend, rate, inflation),
-    [balance, age, spend, rate, inflation],
+    () => drawdown(balance, startAge, spend, rate, inflation),
+    [balance, startAge, spend, rate, inflation],
   );
   const withdrawalRate = balance > 0 ? (spend / balance) * 100 : 0;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
-      <Card className="space-y-4">
-        <h2 className="text-lg font-semibold">Retirement drawdown</h2>
+    <div className="grid gap-12 lg:grid-cols-[280px_1fr] lg:gap-16">
+      <aside className="grid grid-cols-2 gap-x-6 gap-y-5 lg:block lg:space-y-6">
         <Field label="Savings at retirement" prefix="$" value={balance} onChange={setBalance} step={10000} />
         <Field label="Retirement age" value={age} onChange={setAge} min={30} max={100} />
-        <Field label="Annual spending (today's $)" prefix="$" value={spend} onChange={setSpend} step={1000} />
+        <Field label="Yearly spending, in today's dollars" prefix="$" value={spend} onChange={setSpend} step={1000} />
         <Field label="Return during retirement" suffix="%" value={rate} onChange={setRate} step={0.5} />
         <Field label="Inflation" suffix="%" value={inflation} onChange={setInflation} step={0.1} />
-      </Card>
+      </aside>
 
-      <div className="space-y-6">
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Stat
-            label="Money lasts until"
-            value={depletedAge ? `Age ${depletedAge}` : "110+"}
-            hint={depletedAge ? `${depletedAge - Math.round(age)} years of income` : "Never runs out in this scenario"}
-            accent
-          />
+      <section className="min-w-0 space-y-12">
+        <Headline
+          lead={
+            <>
+              Spending {money(spend)} a year from age {startAge}, your savings last until
+            </>
+          }
+          figure={depletedAge ? `age ${depletedAge}` : "beyond 110"}
+          after={
+            depletedAge
+              ? `${depletedAge - startAge} years of income, with spending rising ${inflation}% a year to keep pace with prices.`
+              : "In this scenario, growth keeps up with your withdrawals for life."
+          }
+        />
+
+        <div className="grid gap-8 border-y border-line py-8 sm:grid-cols-2">
           <Stat
             label="Withdrawal rate"
             value={`${withdrawalRate.toFixed(1)}%`}
-            hint={withdrawalRate <= 4 ? "At or below the classic 4% rule" : "Above the classic 4% rule"}
+            tone={withdrawalRate <= 4 ? "sage" : "claret"}
+            hint={withdrawalRate <= 4 ? "At or below the classic 4% guideline." : "Above the classic 4% guideline."}
           />
-          <Stat label="4% rule income" value={money(balance * 0.04)} hint="First-year withdrawal" />
+          <Stat label="Income under the 4% rule" value={money(balance * 0.04)} hint="A first-year withdrawal most plans treat as sustainable." />
         </div>
-        <Card>
-          <h3 className="mb-3 font-semibold">Portfolio balance by age</h3>
+
+        <div>
+          <SectionTitle>Your portfolio through retirement</SectionTitle>
           <div className="h-80">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={rows} margin={{ left: 8, right: 8 }}>
-                <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                <XAxis dataKey="age" />
-                <YAxis tickFormatter={(v) => `$${compact(v)}`} width={60} />
-                <Tooltip formatter={(v) => money(Number(v))} labelFormatter={(a) => `Age ${a}`} />
-                <Line type="monotone" dataKey="balance" name="Balance" stroke="#059669" strokeWidth={2} dot={false} />
-              </LineChart>
+              <AreaChart data={rows} margin={{ left: 0, right: 8, top: 8 }}>
+                <defs>
+                  <linearGradient id="goldR" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#c8a96a" stopOpacity={0.45} />
+                    <stop offset="100%" stopColor="#c8a96a" stopOpacity={0.05} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid stroke="#26344d" strokeDasharray="2 4" vertical={false} />
+                <XAxis dataKey="age" stroke="#8e9aae" tick={{ fontSize: 12 }} tickLine={false} axisLine={{ stroke: "#26344d" }} />
+                <YAxis tickFormatter={(v) => `$${compact(v)}`} width={56} stroke="#8e9aae" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
+                <Tooltip {...chartTooltip} formatter={(v) => money(Number(v))} labelFormatter={(a) => `Age ${a}`} />
+                {depletedAge && <ReferenceLine x={depletedAge} stroke="#c9787a" strokeDasharray="3 3" />}
+                <Area type="monotone" dataKey="balance" name="Balance" stroke="#c8a96a" strokeWidth={1.5} fill="url(#goldR)" />
+              </AreaChart>
             </ResponsiveContainer>
           </div>
-        </Card>
-      </div>
+        </div>
+      </section>
     </div>
   );
 }

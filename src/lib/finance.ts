@@ -88,7 +88,9 @@ export function drawdown(
 }
 
 export const money = (n: number) =>
-  n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+  n.toLocaleString("en-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 });
 
 export const compact = (n: number) =>
-  n.toLocaleString("en-US", { notation: "compact", maximumFractionDigits: 1 });
+  n.toLocaleString("en-CA", { notation: "compact", maximumFractionDigits: 1 });
+
+export const pct = (n: number, digits = 1) => `${n.toFixed(digits)}%`;

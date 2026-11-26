@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { money, monthsToGoal, requiredMonthly } from "@/lib/finance";
+import { Fund, LIMITS } from "@/lib/canada";
 import { Field, Headline, Panel, SectionTitle, Stat } from "./ui";
 
-export default function GoalPlanner() {
+export default function GoalPlanner({ rate, fund }: { rate: number; fund: Fund | null }) {
   const [goal, setGoal] = useState(100000);
   const [initial, setInitial] = useState(5000);
-  const [rate, setRate] = useState(6);
   const [years, setYears] = useState(10);
   const [monthly, setMonthly] = useState(500);
 
@@ -26,7 +26,6 @@ export default function GoalPlanner() {
       <aside className="grid grid-cols-2 gap-x-6 gap-y-5 lg:block lg:space-y-6">
         <Field label="Savings goal" prefix="$" value={goal} onChange={setGoal} step={1000} />
         <Field label="Already saved" prefix="$" value={initial} onChange={setInitial} step={500} />
-        <Field label="Expected annual return" suffix="%" value={rate} onChange={setRate} step={0.5} />
         <Field label="Years until goal" suffix="years" value={years} onChange={setYears} min={1} />
       </aside>
 
@@ -38,7 +37,7 @@ export default function GoalPlanner() {
             </>
           }
           figure={`${money(needed)}/mo`}
-          after={`That's ${money(needed * 12)} a year, with ${money(initial)} already working for you at ${rate}%.`}
+          after={`That's ${money(needed * 12)} a year, with ${money(initial)} already invested${fund ? ` in ${fund.ticker}` : ""} earning ${rate.toFixed(1)}% after fees.`}
         />
 
         <Panel className="grid gap-8 sm:grid-cols-[minmax(0,240px)_1fr] sm:items-end">
@@ -59,6 +58,12 @@ export default function GoalPlanner() {
             }
           />
         </Panel>
+
+        <p className="max-w-xl text-sm leading-relaxed text-mist">
+          Saving for a first home? An FHSA lets you put in up to {money(LIMITS.fhsaAnnual)} a year ({money(LIMITS.fhsaLifetime)}{" "}
+          lifetime), deduct it from your income, and withdraw it tax-free for the purchase. Pair it with a TFSA for
+          anything above that.
+        </p>
       </section>
     </div>
   );

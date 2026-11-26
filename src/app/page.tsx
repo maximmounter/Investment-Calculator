@@ -4,6 +4,8 @@ import { useState } from "react";
 import GrowthCalculator from "@/components/GrowthCalculator";
 import GoalPlanner from "@/components/GoalPlanner";
 import RetirementPlanner from "@/components/RetirementPlanner";
+import FundBar from "@/components/FundBar";
+import { FPC, FUNDS, netReturn } from "@/lib/canada";
 
 const TABS = [
   { id: "growth", label: "Growth", Component: GrowthCalculator },
@@ -13,17 +15,24 @@ const TABS = [
 
 export default function Home() {
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("growth");
+  const [fundId, setFundId] = useState("XEQT");
+  const [customRate, setCustomRate] = useState(5);
   const Active = TABS.find((t) => t.id === tab)!.Component;
+
+  const fund = FUNDS.find((f) => f.id === fundId) ?? null;
+  const rate = fund ? Math.round(netReturn(fund) * 100) / 100 : customRate;
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-10 sm:px-10 sm:py-14">
-      <header className="mb-14 flex flex-col gap-8 border-b border-line pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <header className="mb-10 flex flex-col gap-8 border-b border-line pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex items-center gap-3">
             <Monogram />
             <span className="font-serif text-3xl font-semibold tracking-wide text-ivory">InvestPlan</span>
           </div>
-          <p className="mt-2 text-sm text-mist">Plan how your money grows, what your goals need, and how long retirement lasts.</p>
+          <p className="mt-2 text-sm text-mist">
+            Plan with Canadian index ETFs: how your TFSA, RRSP or FHSA could grow, and how long it will last.
+          </p>
         </div>
 
         <nav className="flex gap-8" aria-label="Planners">
@@ -42,10 +51,20 @@ export default function Home() {
         </nav>
       </header>
 
-      <Active />
+      <FundBar fundId={fundId} setFundId={setFundId} customRate={customRate} setCustomRate={setCustomRate} rate={rate} />
 
-      <footer className="mt-20 border-t border-line pt-6 text-xs leading-relaxed text-mist">
-        Projections assume a constant return and monthly compounding. They are estimates for planning, not financial advice.
+      <Active rate={rate} fund={fund} />
+
+      <footer className="mt-20 space-y-2 border-t border-line pt-6 text-xs leading-relaxed text-mist">
+        <p>
+          Projections assume a steady return, monthly compounding and {FPC.inflation}% inflation, and don&apos;t include
+          taxes or trading costs. They are estimates for planning, not financial advice.
+        </p>
+        <p>
+          Sources: FP Canada &amp; Institute of Financial Planning, 2026 Projection Assumption Guidelines; CRA 2026 TFSA,
+          RRSP and FHSA limits; fund MERs from Vanguard, iShares and BMO fund pages (June 2026). Check each fund&apos;s
+          current Fund Facts before investing.
+        </p>
       </footer>
     </main>
   );

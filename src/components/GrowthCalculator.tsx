@@ -2,16 +2,19 @@
 
 import { useMemo, useState } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { compact, money, projectGrowth } from "@/lib/finance";
+import { compact, money, pct, projectGrowth } from "@/lib/finance";
+import { AccountId, FPC, Fund, TYPICAL_MUTUAL_FUND_MER } from "@/lib/canada";
+import { AccountNote, AccountPicker } from "./AccountNote";
 import { chartTooltip, Field, Headline, Panel, SectionTitle, Stat } from "./ui";
 
-export default function GrowthCalculator() {
+export default function GrowthCalculator({ rate, fund }: { rate: number; fund: Fund | null }) {
+  const [account, setAccount] = useState<AccountId>("tfsa");
   const [initial, setInitial] = useState(10000);
   const [monthly, setMonthly] = useState(500);
-  const [rate, setRate] = useState(7);
   const [years, setYears] = useState(25);
-  const [inflation, setInflation] = useState(2.5);
+  const [inflation, setInflation] = useState(FPC.inflation);
   const [raise, setRaise] = useState(0);
+  const [taxRate, setTaxRate] = useState(30);
   const [showTable, setShowTable] = useState(false);
 
   const yrs = Math.min(Math.max(Math.round(years), 1), 80);
@@ -23,26 +26,38 @@ export default function GrowthCalculator() {
   const last = rows[rows.length - 1];
   const multiple = last.contributed > 0 ? last.balance / last.contributed : 0;
 
+  // Same plan in a typical ~2% MER mutual fund holding the same mix.
+  const mutualFundEnd = useMemo(() => {
+    if (!fund) return null;
+    const r = rate + fund.mer - TYPICAL_MUTUAL_FUND_MER;
+    const mf = projectGrowth({ initial, monthly, annualRate: r, years: yrs, inflation, contributionIncrease: raise });
+    return mf[mf.length - 1].balance;
+  }, [fund, rate, initial, monthly, yrs, inflation, raise]);
+
   return (
     <div className="grid gap-12 lg:grid-cols-[280px_1fr] lg:gap-16">
       <aside className="grid grid-cols-2 gap-x-6 gap-y-5 lg:block lg:space-y-6">
+        <AccountPicker value={account} onChange={setAccount} />
         <Field label="Starting amount" prefix="$" value={initial} onChange={setInitial} step={1000} />
         <Field label="Monthly contribution" prefix="$" value={monthly} onChange={setMonthly} step={50} />
-        <Field label="Expected annual return" suffix="%" value={rate} onChange={setRate} step={0.5} />
         <Field label="Years invested" suffix="years" value={years} onChange={setYears} min={1} max={80} />
         <Field label="Inflation" suffix="%" value={inflation} onChange={setInflation} step={0.1} />
         <Field label="Yearly contribution raise" suffix="%" value={raise} onChange={setRaise} step={0.5} />
+        {account === "rrsp" && (
+          <Field label="Your marginal tax rate" suffix="%" value={taxRate} onChange={setTaxRate} step={1} max={60} />
+        )}
       </aside>
 
       <section className="min-w-0 space-y-12">
         <Headline
           lead={
             <>
-              Invest {money(monthly)} a month on top of {money(initial)}, and in {yrs} years it could be worth
+              Invest {money(monthly)} a month{fund ? ` in ${fund.ticker}` : ""} on top of {money(initial)}, and in {yrs}{" "}
+              years it could be worth
             </>
           }
           figure={money(last.balance)}
-          after={`That's ${multiple.toFixed(1)}× everything you put in, assuming a steady ${rate}% return.`}
+          after={`That's ${multiple.toFixed(1)}× everything you put in, at ${pct(rate)} a year after fees.`}
         />
 
         <div className="grid gap-8 border-y border-line py-8 sm:grid-cols-3">
@@ -54,6 +69,22 @@ export default function GrowthCalculator() {
             hint={`What it would buy today, after ${inflation}% yearly inflation.`}
           />
         </div>
+
+        <AccountNote account={account} initial={initial} monthly={monthly} years={yrs} taxRate={taxRate} />
+
+        {fund && mutualFundEnd !== null && (
+          <div className="grid gap-6 sm:grid-cols-[1fr_auto] sm:items-end">
+            <div>
+              <SectionTitle>What low fees are worth</SectionTitle>
+              <p className="max-w-xl text-sm leading-relaxed text-mist">
+                The same plan in a typical bank or advisor mutual fund charging about {TYPICAL_MUTUAL_FUND_MER}% a year
+                would end at {money(mutualFundEnd)}. {fund.ticker}&apos;s {pct(fund.mer, 2)} MER keeps the difference
+                in your account.
+              </p>
+            </div>
+            <Stat label={`Kept by choosing ${fund.ticker}`} value={money(last.balance - mutualFundEnd)} tone="sage" />
+          </div>
+        )}
 
         <div>
           <SectionTitle>How it builds</SectionTitle>

@@ -3,14 +3,14 @@
 import { useMemo, useState } from "react";
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { compact, drawdown, money } from "@/lib/finance";
+import { FPC, Fund } from "@/lib/canada";
 import { chartTooltip, Field, Headline, SectionTitle, Stat } from "./ui";
 
-export default function RetirementPlanner() {
+export default function RetirementPlanner({ rate, fund }: { rate: number; fund: Fund | null }) {
   const [balance, setBalance] = useState(1000000);
   const [age, setAge] = useState(65);
   const [spend, setSpend] = useState(45000);
-  const [rate, setRate] = useState(5);
-  const [inflation, setInflation] = useState(2.5);
+  const [inflation, setInflation] = useState(FPC.inflation);
 
   const startAge = Math.round(age);
   const { rows, depletedAge } = useMemo(
@@ -24,8 +24,7 @@ export default function RetirementPlanner() {
       <aside className="grid grid-cols-2 gap-x-6 gap-y-5 lg:block lg:space-y-6">
         <Field label="Savings at retirement" prefix="$" value={balance} onChange={setBalance} step={10000} />
         <Field label="Retirement age" value={age} onChange={setAge} min={30} max={100} />
-        <Field label="Yearly spending, in today's dollars" prefix="$" value={spend} onChange={setSpend} step={1000} />
-        <Field label="Return during retirement" suffix="%" value={rate} onChange={setRate} step={0.5} />
+        <Field label="Yearly spending from savings, in today's dollars" prefix="$" value={spend} onChange={setSpend} step={1000} />
         <Field label="Inflation" suffix="%" value={inflation} onChange={setInflation} step={0.1} />
       </aside>
 
@@ -39,7 +38,7 @@ export default function RetirementPlanner() {
           figure={depletedAge ? `age ${depletedAge}` : "beyond 110"}
           after={
             depletedAge
-              ? `${depletedAge - startAge} years of income, with spending rising ${inflation}% a year to keep pace with prices.`
+              ? `${depletedAge - startAge} years of income${fund ? ` from ${fund.ticker}` : ""} at ${rate.toFixed(1)}% after fees, with spending rising ${inflation}% a year to keep pace with prices.`
               : "In this scenario, growth keeps up with your withdrawals for life."
           }
         />
@@ -53,6 +52,11 @@ export default function RetirementPlanner() {
           />
           <Stat label="Income under the 4% rule" value={money(balance * 0.04)} hint="A first-year withdrawal most plans treat as sustainable." />
         </div>
+
+        <p className="max-w-xl text-sm leading-relaxed text-mist">
+          Many retirees move toward a balanced fund like VBAL, XBAL or ZBAL for steadier withdrawals. Switch funds above
+          to compare. CPP and OAS income aren&apos;t included here, so include only the spending your savings need to cover.
+        </p>
 
         <div>
           <SectionTitle>Your portfolio through retirement</SectionTitle>
